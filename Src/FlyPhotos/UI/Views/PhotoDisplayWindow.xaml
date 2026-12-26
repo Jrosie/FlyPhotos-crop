@@ -384,6 +384,14 @@
                         x:Name="ToolButtons"
                         Margin="10,0,0,0"
                         Orientation="Horizontal">
+                        <Button
+                            x:Name="ButtonCrop"
+                            Width="Auto"
+                            Click="ButtonCrop_Click"
+                            Content="&#xE7A8;"
+                            FontFamily="{StaticResource FluentIcons}"
+                            FontSize="16"
+                            ToolTipService.ToolTip="Crop (C)" />
                         <ToggleButton
                             x:Name="ButtonScaleSet"
                             Width="Auto"
@@ -495,6 +503,10 @@
             x:Name="ExifInfoPanel"
             HorizontalAlignment="Right"
             VerticalAlignment="Stretch"
+            Visibility="Collapsed" />
+
+        <controls:CropPanel
+            x:Name="CropOverlay"
             Visibility="Collapsed" />
 
         <Button

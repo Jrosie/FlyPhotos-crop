@@ -1066,6 +1066,9 @@ High Quality Cubic – Highest-quality scaling for photos.</value>
   <data name="ShortcutName_PanRight" xml:space="preserve">
     <value>Pan right</value>
   </data>
+  <data name="ShortcutName_Crop" xml:space="preserve">
+    <value>Crop</value>
+  </data>
   <data name="ShortcutName_RotateLeft" xml:space="preserve">
     <value>Rotate left</value>
   </data>

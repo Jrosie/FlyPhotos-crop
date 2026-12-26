@@ -208,7 +208,8 @@ public enum CommandId
     OpenWithApp1, OpenWithApp2, OpenWithApp3, OpenWithApp4, OpenWithPanel,
     MoreActionsMenu,
     NextFolder, PrevFolder,
-    Slideshow, PauseSlideshow
+    Slideshow, PauseSlideshow,
+    Crop
 }
 
 /// <summary>
@@ -442,7 +443,8 @@ internal static class ShortcutCatalog
         ("Rotate",
         [
             Row(CommandId.RotateLeft, "\uE89E", None, K(VirtualKey.L)),
-            Row(CommandId.RotateRight, "\uE89E", None, K(VirtualKey.R))
+            Row(CommandId.RotateRight, "\uE89E", None, K(VirtualKey.R)),
+            Row(CommandId.Crop, "\uE7A8", None, K(VirtualKey.C))
         ]),
 
         ("View",

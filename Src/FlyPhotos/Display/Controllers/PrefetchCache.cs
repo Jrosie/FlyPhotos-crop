@@ -287,6 +287,25 @@ internal sealed class PrefetchCache : IDisposable
 
     /// <summary>A decode setting changed: drops the <paramref name="affected"/> photos' HQs and their running decodes,
     /// so they reload with it. The canvas keeps its lease on the one on screen until its replacement lands.</summary>
+    public void Invalidate(Func<Photo, bool> affected) => Post(() =>
+    {
+        foreach (int key in _loaded)
+            if (_getPhoto(key) is { } photo && affected(photo))
+            {
+                photo.Slots.DetachHq()?.Release();
+                photo.Slots.DetachPreview()?.Release();
+                photo.Slots.KnownOversized = false;
+                _needsHeavy.Remove(key);
+                _previewDeferred.Remove(key);
+                _needsDiskWrite.Remove(key);
+                foreach (var kind in Enum.GetValues<LoadKind>()) _parked.Remove((key, kind));
+            }
+        foreach (var job in _running)
+            if (affected(job.Photo))
+                Abandon(job);
+    });
+
+    /// <summary>As <see cref="Invalidate"/>, for the HQ alone.</summary>
     public void InvalidateHq(Func<Photo, bool> affected) => Post(() =>
     {
         foreach (int key in _loaded)

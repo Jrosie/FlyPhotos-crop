@@ -248,7 +248,7 @@ public sealed partial class PhotoDisplayWindow
 
         _sideButtonNav = new SideButtonNavBehavior(
             MainLayout,
-            dir => _photoController.Fly(dir),
+            dir => CropOverlay.IsOpen ? Task.CompletedTask : _photoController.Fly(dir),
             () => _photoController.Brake(),
             () => AppConfig.Settings.MouseFwdBackBehavior == MouseFwdBackBehavior.StepZoom,
             () => AppConfig.Settings.SwapMouseFwdBack);
@@ -276,6 +276,7 @@ public sealed partial class PhotoDisplayWindow
         _photoController.HqShown += _slideshow.Rearm;
         _photoController.UserNavigated += _slideshow.Pause;
         _canvasController.PageChanged += _slideshow.Rearm;
+        CropOverlay.Closed += CropOverlay_Closed;
         InitCommands();
     }
 
@@ -341,6 +342,8 @@ public sealed partial class PhotoDisplayWindow
             // Rotate
             [CommandId.RotateLeft] = Act(() => _canvasController.RotateCurrentPhotoBy90(false)),
             [CommandId.RotateRight] = Act(() => _canvasController.RotateCurrentPhotoBy90(true)),
+
+            [CommandId.Crop] = OpenCropAsync,
 
             // View
             [CommandId.FitToWindow] = Act(() => _canvasController.FitToScreen(true)),
@@ -411,6 +414,7 @@ public sealed partial class PhotoDisplayWindow
         _photoController.UserNavigated -= _slideshow.Pause;
         _canvasController.PageChanged -= _slideshow.Rearm;
         _slideshow.Dispose();
+        CropOverlay.Closed -= CropOverlay_Closed;
         _photoController.FirstPhotoLoaded -= OnFirstPhotoLoaded;
         _photoController.CacheStatusChanged -= PhotoController_CacheStatusChanged;
         _photoController.FileNameOrDetailsChanged -= PhotoController_FileNameOrDetailsChanged;
@@ -608,6 +612,17 @@ public sealed partial class PhotoDisplayWindow
     {
         try
         {
+            // The crop screen is modal: Esc leaves it, and no viewer shortcut reaches the photo underneath.
+            if (CropOverlay.IsOpen)
+            {
+                if (e.Key == VirtualKey.Escape)
+                {
+                    e.Handled = true;
+                    CropOverlay.Cancel();
+                }
+                return;
+            }
+
             if (!_routes.TryGetValue(KeyChord.FromCurrentModifiers(e.Key), out var id)) return;
             if (!_commands.TryGetValue(id, out var action)) return;
 
@@ -815,6 +830,78 @@ public sealed partial class PhotoDisplayWindow
         _opacityFader.Enabled = running || AppConfig.Settings.AutoFade;
         _opacityFader.HideFully = running; // after Enabled, so it shows at once
         _mouseAutoHider.Enabled = _slideshow.State == SlideshowState.Playing || AppConfig.Settings.AutoHideMouse;
+    }
+
+    #endregion
+
+    #region Crop
+
+    private bool _cropOpening;
+
+    private async void ButtonCrop_Click(object sender, RoutedEventArgs e) => await OpenCropAsync();
+
+    private async Task OpenCropAsync()
+    {
+        if (_cropOpening || CropOverlay.IsOpen) return;
+        _cropOpening = true;
+        try
+        {
+            _slideshow.Stop();
+            if (_burstKey != VirtualKey.None) await EndBurstAsync();
+
+            var path = _photoController.GetFullPathCurrentFile();
+            if (!CropImageService.IsSupported(path))
+            {
+                await ShowCropMessageAsync("Cropping works with JPG, PNG, BMP, TIFF, HEIC, AVIF and WebP photos.");
+                return;
+            }
+
+            // Saving over an animation would keep only its first frame.
+            var animated = _canvasController.CurrentAnimation.Duration > TimeSpan.Zero;
+            _mouseAutoHider.Enabled = false;
+            await CropOverlay.OpenAsync(path, allowReplace: !animated && !AppConfig.Volatile.IsSecondaryInstance);
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Could not open the crop screen");
+            UpdateAutoHide();
+            await ShowCropMessageAsync($"This photo couldn't be opened for cropping. {ex.Message}");
+        }
+        finally
+        {
+            _cropOpening = false;
+        }
+    }
+
+    private async Task ShowCropMessageAsync(string message)
+    {
+        try
+        {
+            await new ContentDialog
+            {
+                Title = "Crop",
+                Content = message,
+                CloseButtonText = "OK",
+                XamlRoot = MainLayout.XamlRoot
+            }.ShowAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex); // another dialog is already open
+        }
+    }
+
+    private void CropOverlay_Closed(string? savedPath, bool replaced)
+    {
+        UpdateAutoHide();
+        D2dCanvas.Focus(FocusState.Programmatic);
+        if (savedPath == null) return;
+        if (replaced) _photoController.ReloadPhoto(savedPath);
+        else
+        {
+            TxtFolderName.Text = $"Saved {Path.GetFileName(savedPath)}";
+            _folderNameFader.ReportActivity();
+        }
     }
 
     #endregion

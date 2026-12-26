@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="FlyPhotos.UI.Controls.CropPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    RequestedTheme="Dark">
+
+    <Grid Background="#FF1C1C1C">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Canvas
+            x:Name="Stage"
+            Grid.Row="1"
+            Background="Transparent"
+            ManipulationMode="None"
+            PointerCaptureLost="Stage_PointerReleased"
+            PointerMoved="Stage_PointerMoved"
+            PointerPressed="Stage_PointerPressed"
+            PointerReleased="Stage_PointerReleased"
+            SizeChanged="Stage_SizeChanged">
+            <Image x:Name="Picture" Stretch="Fill" />
+        </Canvas>
+
+        <TextBlock
+            x:Name="Status"
+            Grid.Row="2"
+            Margin="12,4"
+            HorizontalAlignment="Center"
+            FontSize="12"
+            TextWrapping="Wrap" />
+
+        <ScrollViewer
+            Grid.Row="3"
+            HorizontalScrollBarVisibility="Auto"
+            HorizontalScrollMode="Auto"
+            VerticalScrollMode="Disabled">
+            <StackPanel
+                x:Name="Toolbar"
+                Margin="12,4,12,12"
+                HorizontalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="8">
+                <ComboBox
+                    x:Name="Ratio"
+                    Width="120"
+                    SelectionChanged="Ratio_SelectionChanged">
+                    <ComboBoxItem Content="Free" Tag="0" />
+                    <ComboBoxItem Content="Original" Tag="original" />
+                    <ComboBoxItem Content="Square" Tag="1:1" />
+                    <ComboBoxItem Content="16:9" Tag="16:9" />
+                    <ComboBoxItem Content="9:16" Tag="9:16" />
+                    <ComboBoxItem Content="4:3" Tag="4:3" />
+                    <ComboBoxItem Content="3:4" Tag="3:4" />
+                    <ComboBoxItem Content="3:2" Tag="3:2" />
+                    <ComboBoxItem Content="2:3" Tag="2:3" />
+                </ComboBox>
+                <Button Click="RotateLeft_Click" Content="Rotate left" />
+                <Button Click="RotateRight_Click" Content="Rotate right" />
+                <Button Click="Reset_Click" Content="Reset" />
+                <Button
+                    x:Name="SaveCopyButton"
+                    Click="SaveCopy_Click"
+                    Content="Save as copy"
+                    Style="{StaticResource AccentButtonStyle}" />
+                <Button x:Name="ReplaceButton" Content="Save">
+                    <Button.Flyout>
+                        <Flyout x:Name="ReplaceFlyout" Placement="Top">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Replace the original photo? This can't be undone." />
+                                <Button Click="Replace_Click" Content="Replace original" />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+                <Button Click="Cancel_Click" Content="Cancel" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

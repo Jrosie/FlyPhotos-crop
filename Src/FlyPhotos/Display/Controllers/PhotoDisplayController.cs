@@ -545,6 +545,10 @@ internal partial class PhotoDisplayController
     // UI thread, after a RAW or colour setting change: the affected photos' HQs are decoded again with it.
     public void InvalidateHq(Func<Photo, bool> affected) => _cache.InvalidateHq(affected);
 
+    // UI thread. The file's pixels changed on disk (cropped in place): load its preview and HQ again.
+    public void ReloadPhoto(string path) =>
+        _cache.Invalidate(photo => photo.FilePath.Equals(path, StringComparison.OrdinalIgnoreCase));
+
     // UI thread: a cache window size changed; the cache re-plans now rather than at the next navigation.
     public void CacheSizeChanged() => _cache.Replan();
 
